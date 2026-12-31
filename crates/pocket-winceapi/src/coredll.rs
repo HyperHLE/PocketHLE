@@ -207,6 +207,8 @@ use device_io::*;
 
 mod device_notifications;
 use device_notifications::*;
+mod message_queues;
+use message_queues::*;
 
 // Callback handlers decode arguments through CallCtx, then save SP before LR.
 // Popup menus supply their own translated arguments but share the return path.
@@ -347,6 +349,7 @@ pub(crate) use heaps::FAKE_PROCESS_HEAP;
 use heaps::*;
 use virtual_memory::*;
 
+mod window_activation;
 mod window_lifecycle;
 pub use window_lifecycle::activate_taskbar_window;
 pub(crate) use window_lifecycle::apply_destroy_unwind;
@@ -469,6 +472,9 @@ mod nonclient_icon_tests;
 
 #[cfg(test)]
 mod focus_return_tests;
+
+#[cfg(test)]
+mod window_activation_tests;
 
 #[cfg(test)]
 mod combo_edit_tests;

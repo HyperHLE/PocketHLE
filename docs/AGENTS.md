@@ -439,6 +439,19 @@ paint requests are one-shot. Keep input and ordinary posted messages first and
 leave region ownership in shared GDI state. Ultima exposed missing retained
 updates and extra synchronization during [GAPI repaint](GPU.md#native-window-repaint-and-gapi-presentation).
 
+`MoveWindow` and `SetWindowPos` to the current bounds invalidate nothing. Ridge
+Racer Drift moves its window from every paint handler; repainting then kept
+`WM_PAINT` pending and starved the idle branch that loads the game.
+
+`ShowWindow` completes the activation of a secondary top-level window, including
+`WM_ACTIVATE` and focus, before it returns. Keep that sequence in
+`coredll/window_activation.rs`. Egoman polls `GetFocus` right after showing its
+frame and restarts GAPI while the focus is elsewhere.
+
+`pockethle run` applies the same Pocket PC input and processor profile as a
+library launch. Without it, GAPI does not own its window and idle paints cover
+its frames, so a CLI run would not represent the desktop or Android result.
+
 Desktop, Android and CLI runs default to unlimited messages. The executable
 name and directory never determine the limit. Use an explicit
 `--message-budget 240` for bounded CLI diagnostics. The independent slice
@@ -980,6 +993,22 @@ its checkpoint participant and suspended native runtime until the child finishes
 No execution gate may be held while waiting or rendezvousing. Command lines use
 the same WinMain/GetCommandLineW initialization as generic child startup.
 Non-Unicorn builds retain the legacy same-thread handoff.
+
+`CreateProcess` gives the new program the processor first, as CE does for
+threads of equal priority. The parent resumes when the child blocks, exits or
+has run for one 100 ms quantum (`pocket-kernel/src/first_slice.rs`). H.A.W.X
+writes to a queue that its sound server opens during startup, so a parent that
+races ahead loses the message and the game stops.
+
+A child takes the display and input when it first shows a window or draws, not
+when it is created (`DisplayClaim` in `pocket-session/src/launch/child.rs`).
+Windowless helpers must leave the game in front. `pockethle run` starts children
+through `frontends/pocket-cli/src/children.rs`; Windows CE images use `session`.
+
+Message queues belong to the device, not to one process
+(`pocket-kernel/src/message_queue.rs`). Every handle is one end, for reading or
+for writing. Without `MSGQUEUE_ALLOW_BROKEN`, an end whose peers are all closed
+fails with `ERROR_PIPE_NOT_CONNECTED`; do not relax this to hide a startup race.
 
 Creation is transactional: resolve/validate the image, construct the child,
 attach shared handles and physical RAM, initialize WinMain/GetCommandLineW,
